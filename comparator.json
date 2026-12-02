@@ -1,0 +1,18 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Mathoverflow256685.mathoverflow_256685",
+    "Mathoverflow256685.mathoverflow_256685_unconditional",
+    "Mathoverflow256685.alpha_beta_shift_duality",
+    "Mathoverflow256685.beta_eta_identity",
+    "Mathoverflow256685.alpha_sq_ne_four",
+    "Mathoverflow256685.beta_sq_ne_four"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}
