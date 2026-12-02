@@ -1,0 +1,759 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+
+\theoremstyle{definition}
+\newtheorem{question}[theorem]{Question}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\numberwithin{equation}{section}
+
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\uhp}{\mathbb{H}}
+\newcommand{\leandus}{\textunderscore\allowbreak}
+\newcommand{\leandecl}[2]{{\let\_\leandus\texttt{#1}} (line~#2)}
+
+\title[Eta-Quotient Identities and Shift-Bilinear Duality]{Dedekind Eta-Quotient Identities and Shift-Bilinear Duality\\for the Tribonacci Integral General Case}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+
+\subjclass[2020]{Primary 11F20, 33D15; Secondary 11F27, 11F22}
+\keywords{Dedekind eta function, eta quotients, Jacobi triple product, Ramanujan theta functions, cubic continued fraction, tribonacci constant, monstrous moonshine, Lean 4}
+
+\begin{document}
+
+\begin{abstract}
+Answering a 2016 question of Tito Piezas~III (MathOverflow question 256685), motivated by the
+Shalev--Piezas evaluations of the Dedekind eta integrals $\int_0^\infty \eta(ix)\,\eta(iyx)\,dx$
+(including $(\ln T)/\sqrt{11}$ at $y = 11$ for the tribonacci constant $T$ and
+$(\ln \rho)/\sqrt{23}$ at $y = 23$ for the plastic constant $\rho$), we give an elementary,
+self-contained proof of both conjectured eta-quotient identities across the entire complex upper
+half-plane $\uhp = \{\tau \in \C : \mathrm{Im}(\tau) > 0\}$: with $\zeta_3 = e^{2\pi i/3}$,
+\[
+  -\frac{1}{16\,\zeta_3}\left(\frac{\eta(\tau)}{\eta(2\tau)}\right)^8
+  = \frac{\alpha(\tau) + 1}{\alpha(\tau)^2 - 4}
+  = \frac{\beta(\tau) + 1}{\zeta_3\bigl(\beta(\tau)^2 - 4\bigr)},
+\]
+where $\alpha(\tau) = u(\tau) + u(\tau)^{-1}$ for
+$u(\tau) = \eta((\tau+2)/6)\,\eta((\tau-3)/6)/\bigl(\eta(\tau/6)\,\eta((\tau-1)/6)\bigr)$ and
+$\beta(\tau) = -1 - \bigl(\eta(2\tau/3)\,\eta(\tau)^4\,\eta(6\tau)/
+(\eta(\tau/3)^2\,\eta(2\tau)^2\,\eta(3\tau)^2)\bigr)^2$. Moreover, we prove that the denominators
+$\alpha(\tau)^2 - 4$ and $\beta(\tau)^2 - 4$ never vanish on $\uhp$, and that $\alpha$ and $\beta$
+are directly linked by an unconditional shift-bilinear duality
+$(\alpha(\tau) + 1)(\beta(\tau + 1) + 1) = -3$ for all $\tau \in \uhp$. The proof requires no
+modular-form or valence-formula machinery: it proceeds strictly from a finite symmetric
+$q$-binomial proof of Jacobi's triple product via mod-$3$ dissections and cube-root norms of
+Ramanujan's theta functions $\varphi$ and $\psi$, combined with Gauss's identity
+$\varphi(w)\varphi(-w) = \varphi(-w^2)^2$. All theorems are formalized in Lean~4 using a single
+Mathlib import and the three standard foundational axioms.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+\subsection{Background and problem statement}
+Let $\uhp := \{\tau \in \C : \mathrm{Im}(\tau) > 0\}$ denote the complex upper half-plane, and let
+\[
+  \eta(\tau) := e^{2\pi i \tau / 24} \prod_{n=1}^{\infty} \bigl(1 - e^{2\pi i n \tau}\bigr)
+  \qquad (\tau \in \uhp)
+\]
+be the Dedekind eta function, together with the primitive cube root of unity
+$\zeta_3 := e^{2\pi i/3}$ (\leandecl{zeta3}{46}). Definite integrals of products and powers of
+$\eta$ along the positive imaginary axis have attracted sustained interest following Glasser~\cite{Glasser2009}
+(see also Coffey~\cite{Coffey2019}). In November 2016, in response to a question of Tito Piezas~III
+on closed-form integrals for the tribonacci constant $T$ (the unique real root of
+$T^3 - T^2 - T - 1 = 0$), Noam Shalev~\cite{PiezasShalev2016a,ShalevPiezas2016b} observed the
+evaluations
+\[
+  \int_0^{\infty} \eta(ix)\,\eta(11ix)\,dx = \frac{\ln T}{\sqrt{11}}, \qquad
+  \int_0^{\infty} \eta(ix)\,\eta(23ix)\,dx = \frac{\ln \rho}{\sqrt{23}},
+\]
+where $\rho$ is the plastic constant ($\rho^3 - \rho - 1 = 0$), within the general family
+$A(y) = \int_0^\infty \eta(ix)\,\eta(iyx)\,dx = y^{-1/2}\ln u(\tau)$ evaluated at the
+complex-multiplication point $\tau = (1 + i\sqrt{y})/2$ ($y > 0$), including $y = 1$ where
+$u\bigl((1+i)/2\bigr) = 1 + \sqrt{3} + \sqrt{3 + 2\sqrt{3}}$. Comparing a radical parameterization
+of $u(\tau)$ in terms of Weber's function $\mathfrak{f}_2(\tau) = \sqrt{2}\,\eta(2\tau)/\eta(\tau)$
+against an explicit fractional-shift eta quotient for $u(\tau)$ and a second eta quotient
+$\beta(\tau)$ linked to Somos's sequence OEIS A227587~\cite{SomosOEIS} (the Fricke partner of the
+McKay--Thompson series $T_{18\mathrm{C}}$ of class $18\mathrm{C}$ for the Monster group; see
+Conway--Norton~\cite{ConwayNorton1979}, Ford--McKay--Norton~\cite[Table~4]{FordMcKayNorton1994},
+and OEIS A215412~\cite{SomosOEIS}), Piezas~III posed the following problem on MathOverflow on
+December~8, 2016~\cite{PiezasMO256685}.
+
+Define, for $\tau \in \uhp$, the functions \leandecl{etaQuotU}{50}, \leandecl{alpha}{55}, and
+\leandecl{beta}{61} by
+\begin{align}
+  u(\tau) &:= \frac{\eta\bigl((\tau+2)/6\bigr)\,\eta\bigl((\tau-3)/6\bigr)}
+    {\eta(\tau/6)\,\eta\bigl((\tau-1)/6\bigr)},
+  \qquad \alpha(\tau) := u(\tau) + u(\tau)^{-1}, \label{eq:u-alpha}\\[4pt]
+  \beta(\tau) &:= -1 - \left(\frac{\eta(2\tau/3)\,\eta(\tau)^4\,\eta(6\tau)}
+    {\eta(\tau/3)^2\,\eta(2\tau)^2\,\eta(3\tau)^2}\right)^2. \label{eq:beta}
+\end{align}
+Since $\mathrm{Im}(\tau) > 0$, every argument of $\eta$ in \eqref{eq:u-alpha}--\eqref{eq:beta} lies
+in $\uhp$, where $\eta$ is holomorphic and nowhere vanishing (\leandecl{eta\_pos\_ne\_zero}{1445}),
+so $u(\tau)$, $\alpha(\tau)$, and $\beta(\tau)$ are well-defined and holomorphic on $\uhp$ with
+$u(\tau) \ne 0$ and $\beta(\tau) + 1 \ne 0$.
+
+\begin{question}[{Piezas~III~\cite{PiezasMO256685}}]\label{q:piezas}
+Prove that for $\tau \in \uhp$,
+\begin{equation}\label{eq:main}
+  -\frac{1}{16\,\zeta_3}\left(\frac{\eta(\tau)}{\eta(2\tau)}\right)^8
+  = \frac{\alpha(\tau) + 1}{\alpha(\tau)^2 - 4}
+  = \frac{\beta(\tau) + 1}{\zeta_3\bigl(\beta(\tau)^2 - 4\bigr)}.
+\end{equation}
+\end{question}
+
+\subsection{Main results}
+Whereas a valence-formula computation for \eqref{eq:main} would have to pass to a deep congruence
+subgroup accommodating the additive sixth-period shifts $(\tau + k)/6$ in $u(\tau)$, we prove
+\eqref{eq:main} by a short, conceptual $q$-series argument from Jacobi's triple
+product~\cite{Jacobi1829} and Ramanujan's theta functions~\cite{Berndt1991,BorweinBorwein1991,Cooper2017}.
+This approach requires no modular-form theory, reveals a direct bilinear link between
+$\alpha(\tau)$ and $\beta(\tau + 1)$, and establishes unconditionally that neither
+$\alpha(\tau)^2 - 4$ nor $\beta(\tau)^2 - 4$ has any zero in $\uhp$.
+
+\begin{theorem}[Unconditional shift-bilinear duality and nonvanishing]\label{thm:duality}
+For every $\tau \in \uhp$:
+\begin{enumerate}
+  \item \emph{(Shift-bilinear duality, \leandecl{alpha\_beta\_shift\_duality}{1629})}
+    $\bigl(\alpha(\tau) + 1\bigr)\bigl(\beta(\tau + 1) + 1\bigr) = -3$, equivalently
+    $\alpha(\tau) = -\bigl(\beta(\tau + 1) + 4\bigr)/\bigl(\beta(\tau + 1) + 1\bigr)$.
+  \item \emph{(Global nonvanishing, \leandecl{alpha\_sq\_ne\_four}{1959} and
+    \leandecl{beta\_sq\_ne\_four}{1543})}
+    $\alpha(\tau)^2 \ne 4$ and $\beta(\tau)^2 \ne 4$ (so $u(\tau) \ne \pm 1$ and
+    $\beta(\tau) \ne \pm 2$ on all of $\uhp$).
+  \item \emph{(Direct $\beta$ identity, \leandecl{beta\_eta\_identity}{1567})}
+    \[
+      \frac{\beta(\tau) + 1}{\beta(\tau)^2 - 4}
+      = -\frac{1}{16}\left(\frac{\eta(\tau)}{\eta(2\tau)}\right)^8.
+    \]
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Unconditional resolution of Question~\ref{q:piezas};
+  \leandecl{mathoverflow\_256685\_unconditional}{2004} and
+  \leandecl{mathoverflow\_256685}{2043}]\label{thm:main}
+For every $\tau \in \uhp$, both equalities of \eqref{eq:main} hold unconditionally:
+\[
+  -\frac{1}{16\,\zeta_3}\left(\frac{\eta(\tau)}{\eta(2\tau)}\right)^8
+  = \frac{\alpha(\tau) + 1}{\alpha(\tau)^2 - 4}
+  = \frac{\beta(\tau) + 1}{\zeta_3\bigl(\beta(\tau)^2 - 4\bigr)}.
+\]
+In particular, \eqref{eq:main} holds under the explicit nonvanishing hypotheses
+$\alpha(\tau)^2 \ne 4$ and $\beta(\tau)^2 \ne 4$.
+\end{theorem}
+
+Theorem~\ref{thm:duality}(1) explains the presence of the cube root $\zeta_3$ in \eqref{eq:main}
+transparently. The rational map $F(X) := (X + 1)/(X^2 - 4)$ is invariant under the order-$2$
+M\"obius involution $\iota(X) := -(X + 4)/(X + 1)$ satisfying $(X + 1)(\iota(X) + 1) = -3$, since
+\[
+  F\bigl(\iota(X)\bigr)
+  = \frac{-3/(X + 1)}{\bigl(-1 - 3/(X + 1)\bigr)^2 - 4}
+  = \frac{-3(X + 1)}{9 + 6(X + 1) - 3(X + 1)^2}
+  = \frac{X + 1}{X^2 - 4} = F(X).
+\]
+By Theorem~\ref{thm:duality}(1), $\alpha(\tau) = \iota(\beta(\tau + 1))$, whence
+$F(\alpha(\tau)) = F(\beta(\tau + 1))$. Meanwhile, under $\tau \mapsto \tau + 1$, the eighth power
+$(\eta(\tau)/\eta(2\tau))^8$ acquires precisely the phase
+$e^{8 \cdot 2\pi i (1 - 2)/24} = e^{-2\pi i/3} = \zeta_3^{-1}$
+(\leandecl{eta\_ratio\_eight\_shift}{1976}). Applying Theorem~\ref{thm:duality}(3) at $\tau + 1$
+and at $\tau$ then yields both equalities of Theorem~\ref{thm:main} simultaneously.
+
+\section{\texorpdfstring{$q$}{q}-Pochhammer Identities and Jacobi's Triple Product}\label{sec:jtp}
+
+For $a, q \in \C$, define the infinite $q$-Pochhammer symbol and Euler product
+(\leandecl{poch}{111}, \leandecl{euler}{114})
+\[
+  (a; q)_\infty := \prod_{m=0}^{\infty} (1 - a q^m), \qquad
+  (q; q)_\infty := \prod_{m=0}^{\infty} (1 - q^{m+1})
+\]
+(related by \leandecl{euler\_eq\_poch}{116}). When $\|q\| < 1$, we have
+$\sum_{m=0}^\infty \|a\|\|q\|^m < \infty$ (\leandecl{summable\_norm\_poch}{120}), so both infinite
+products converge unconditionally (\leandecl{multipliable\_poch}{127}, \leandecl{tendsto\_poch}{133},
+\leandecl{tendsto\_euler}{137}), with $(a; q)_\infty \ne 0$ whenever $a q^m \ne 1$ for all
+$m \ge 0$ (\leandecl{poch\_ne\_zero}{142}) and $(q; q)_\infty \ne 0$ for all $\|q\| < 1$
+(\leandecl{euler\_ne\_zero}{148}).
+
+\subsection{Elementary splitting and cube-root norm identities}
+
+\begin{lemma}[Product splittings and norms]\label{lem:poch}
+Let $a, q \in \C$ satisfy $\|q\| < 1$.
+\begin{enumerate}
+  \item $(a; q)_\infty = (1 - a)(aq; q)_\infty$ (\leandecl{poch\_step}{156}),
+    $(a; q)_\infty = (a; q^2)_\infty (aq; q^2)_\infty$ (\leandecl{poch\_even\_odd}{198}), and
+    $(a; q)_\infty = (a; q^3)_\infty (aq; q^3)_\infty (aq^2; q^3)_\infty$
+    (\leandecl{poch\_mod3}{210}).
+  \item the parity and mod-$3$ splittings $(q; q)_\infty = (q; q^2)_\infty (q^2; q^2)_\infty$
+    (\leandecl{euler\_split\_parity}{225}) and
+    $(q; q)_\infty = (q; q^3)_\infty (q^2; q^3)_\infty (q^3; q^3)_\infty$
+    (\leandecl{euler\_split\_mod3}{229}), Euler's identity
+    $(-q; q)_\infty (q; q^2)_\infty = 1$ (\leandecl{poch\_neg\_mul}{236}), and
+    \[
+      (q; q)_\infty (-q; -q)_\infty (q^4; q^4)_\infty = (q^2; q^2)_\infty^3
+      \qquad (\text{\leandecl{euler\_mul\_neg}{250}}).
+    \]
+  \item \emph{(Cube-root norm, \leandecl{euler\_cube\_norm}{278})} With $\zeta_3 = e^{2\pi i/3}$,
+    \[
+      (q; q)_\infty (\zeta_3 q; \zeta_3 q)_\infty (\zeta_3^2 q; \zeta_3^2 q)_\infty
+      (q^9; q^9)_\infty = (q^3; q^3)_\infty^4.
+    \]
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Part~(1) and the first two equalities of~(2) follow by grouping partial products over
+$0 \le m < N + 1$, over $0 \le m < 2N$ by parity (\leandecl{prod\_range\_two\_mul}{168}), and over
+$0 \le m < 3N$ modulo~$3$ (\leandecl{prod\_range\_three\_mul}{178}), then passing to the limit
+$N \to \infty$ (\leandecl{tendsto\_mul\_atTop}{189}, \leandecl{norm\_pow\_lt\_one}{194}). Since
+$(1 + q^{m+1})(1 - q^{m+1}) = 1 - q^{2(m+1)}$, we have $(-q; q)_\infty (q; q)_\infty =
+(q^2; q^2)_\infty$; inserting $(q; q)_\infty = (q; q^2)_\infty (q^2; q^2)_\infty$ and canceling
+$(q^2; q^2)_\infty \ne 0$ gives $(-q; q)_\infty (q; q^2)_\infty = 1$. Next, pairing
+$(1 - q^{m+1})(1 - (-q)^{m+1})$ over $0 \le m < 2N$ produces $1 - q^{4k+2}$ for $m = 2k$ and
+$(1 - q^{2k+2})^2$ for $m = 2k + 1$; taking $N \to \infty$ gives
+$(q; q)_\infty (-q; -q)_\infty = (q^2; q^4)_\infty (q^2; q^2)_\infty^2$, and multiplying by
+$(q^4; q^4)_\infty$ yields $(q^2; q^2)_\infty^3$.
+
+For~(3), from $\zeta_3^3 = 1$ (\leandecl{zeta3\_cubed}{67}), $\zeta_3 \ne 1$
+(\leandecl{zeta3\_ne\_one}{73}), and $1 + \zeta_3 + \zeta_3^2 = 0$ (\leandecl{zeta3\_geom}{89}) we
+have $(1 - w)(1 - \zeta_3 w)(1 - \zeta_3^2 w) = 1 - w^3$ for all $w \in \C$
+(\leandecl{cube\_factor}{100}), with $\|\zeta_3\| = 1$ (\leandecl{norm\_zeta3}{95}). Thus for every
+$k = m + 1 \ge 1$,
+\[
+  (1 - q^k)\bigl(1 - (\zeta_3 q)^k\bigr)\bigl(1 - (\zeta_3^2 q)^k\bigr)
+  = \begin{cases}
+      (1 - q^k)^3 & \text{if } 3 \mid k,\\
+      1 - q^{3k} & \text{if } 3 \nmid k.
+    \end{cases}
+\]
+Grouping $0 \le m < 3N$ modulo~$3$ and letting $N \to \infty$ gives
+$(q; q)_\infty (\zeta_3 q; \zeta_3 q)_\infty (\zeta_3^2 q; \zeta_3^2 q)_\infty
+= (q^3; q^9)_\infty (q^6; q^9)_\infty (q^3; q^3)_\infty^3$. Multiplying by $(q^9; q^9)_\infty$ and
+applying $(q^3; q^9)_\infty (q^6; q^9)_\infty (q^9; q^9)_\infty = (q^3; q^3)_\infty$ from~(2)
+yields $(q^3; q^3)_\infty^4$.
+\end{proof}
+
+\subsection{Finite symmetric \texorpdfstring{$q$}{q}-binomial proof of Jacobi's triple product}
+For $u \in \C$ with $\|u\| < 1$, define $(u; u)_k := \prod_{j=1}^k (1 - u^j) \ne 0$
+(\leandecl{finPoch}{342}, \leandecl{finPoch\_ne\_zero}{350}), and for $N \ge 0$ and $n \in \Z$
+define the symmetric Gaussian $q$-binomial coefficient (\leandecl{qBinom}{357})
+\[
+  B_N(u; n) :=
+  \begin{cases}
+    \dfrac{(u; u)_{2N}}{(u; u)_{N - n}\,(u; u)_{N + n}} & \text{if } |n| \le N,\\[6pt]
+    0 & \text{if } |n| > N.
+  \end{cases}
+\]
+
+\begin{proposition}[{Jacobi's triple product~\cite{Jacobi1829};
+  \leandecl{jacobi\_triple\_product}{716}}]\label{prop:jtp}
+For every $q, z \in \C$ with $\|q\| < 1$ and $z \ne 0$, the bilateral series
+$\sum_{n \in \Z} z^n q^{n^2}$ converges absolutely and satisfies
+\[
+  \sum_{n \in \Z} z^n q^{n^2}
+  = (q^2; q^2)_\infty\,(-zq; q^2)_\infty\,(-z^{-1} q; q^2)_\infty.
+\]
+\end{proposition}
+
+\begin{proof}
+We first prove by induction on $N \ge 0$ the finite expansion (\leandecl{jacobi\_finite}{457})
+\begin{equation}\label{eq:jtp-fin}
+  \prod_{m=0}^{N-1} \bigl(1 + z q^{2m+1}\bigr)\bigl(1 + z^{-1} q^{2m+1}\bigr)
+  = \sum_{n=-N}^{N} B_N(q^2; n)\,q^{n^2} z^n.
+\end{equation}
+The base $N = 0$ is $1 = 1$. For the step $N \to N + 1$, set $u := q^2$ ($\|u\| < 1$) and expand
+$(1 + z q^{2N+1})(1 + z^{-1} q^{2N+1}) = (1 + u^{2N+1}) + q^{2N+1} z + q^{2N+1} z^{-1}$. Using
+$(n - 1)^2 + (2N + 1) = n^2 + 2(N + 1 - n)$ and $(n + 1)^2 + (2N + 1) = n^2 + 2(N + 1 + n)$,
+re-indexing reduces the step to the four-term recurrence (\leandecl{qBinom\_step}{362})
+\[
+  B_{N+1}(u; n)
+  = (1 + u^{2N+1}) B_N(u; n) + u^{N+1-n} B_N(u; n - 1) + u^{N+1+n} B_N(u; n + 1)
+\]
+for all $|n| \le N + 1$. For $n = \pm(N + 1)$, both sides equal $1$. For $|n| \le N$, write
+$a := N - n \ge 0$ and $b := N + n \ge 0$ ($a + b = 2N$); clearing denominators via
+$(u; u)_{a+1}(u; u)_{b+1}/(u; u)_{2N}$ (noting that $1 - u^b = 0$ if $b = 0$ and $1 - u^a = 0$ if
+$a = 0$) reduces to the polynomial identity
+\[
+  (1 - u A B)(1 - u^2 A B)
+  = (1 + u A B)(1 - u A)(1 - u B) + u A(1 - B)(1 - u B) + u B(1 - A)(1 - u A)
+\]
+at $A = u^a$ and $B = u^b$, which holds identically by expansion.
+
+To pass to $N \to \infty$ in \eqref{eq:jtp-fin}, set $c := 2/(1 - \|u\|) > 0$. For $|n| \le N$ with
+$a = N - n$ and $b = N + n$, canceling $(u; u)_b$ yields (\leandecl{norm\_qBinom\_bound}{576})
+\[
+  \|B_N(u; n)\|
+  = \prod_{j=1}^{a} \frac{\|1 - u^{b+j}\|}{\|1 - u^j\|}
+  \le \prod_{j=1}^{a} \frac{1 + \|u\|^j}{1 - \|u\|^j}
+  \le \prod_{j=1}^{a} \bigl(1 + c\|u\|^j\bigr)
+  \le \exp\!\Biggl(\sum_{j=1}^{\infty} c\|u\|^j\Biggr) =: C < \infty,
+\]
+uniformly for all $N \ge 0$ and $n \in \Z$. Put $R_* := \max(\|z\|, \|z\|^{-1}) > 0$; for $q \ne 0$
+(the case $q = 0$ has finite support), choose $K \ge 0$ with $\|q\|^K R_* \le 1$, so that
+$\|q\|^{k^2} R_*^k \le \|q\|^k$ for all $k \ge K + 1$ and hence
+$\sum_{n \in \Z} C\|q\|^{n^2}\|z\|^n < \infty$ (\leandecl{summable\_jacobi\_norm}{666}). For each
+fixed $n \in \Z$, $(u; u)_{2N}, (u; u)_{N-n}, (u; u)_{N+n} \to (u; u)_\infty \ne 0$ as
+$N \to \infty$, so $B_N(q^2; n) \to (q^2; q^2)_\infty^{-1}$ (\leandecl{tendsto\_qBinom}{646}). By
+dominated convergence of series, the right-hand side of \eqref{eq:jtp-fin} tends to
+$(q^2; q^2)_\infty^{-1}\sum_{n \in \Z} z^n q^{n^2}$, while the left-hand side tends to
+$(-zq; q^2)_\infty (-z^{-1} q; q^2)_\infty$. Multiplying by $(q^2; q^2)_\infty$ finishes the proof.
+\end{proof}
+
+\section{Mod-\texorpdfstring{$3$}{3} Dissections and Cube-Root Norms of \texorpdfstring{$\varphi$}{phi} and \texorpdfstring{$\psi$}{psi}}\label{sec:theta}
+
+Following Ramanujan~\cite[Chapter~16]{Berndt1991}, define for $\|q\| < 1$ the theta functions and
+cubic companion (\leandecl{rPhi}{904}, \leandecl{rPsi}{907}, \leandecl{rCubic}{911})
+\[
+  \varphi(q) := \frac{(-q; -q)_\infty^2}{(q^2; q^2)_\infty}, \qquad
+  \psi(q) := \frac{(q^2; q^2)_\infty^2}{(q; q)_\infty}, \qquad
+  a(q) := q\,\frac{(q^3; q^3)_\infty\,(q^{18}; q^{18})_\infty^2}
+    {(q^6; q^6)_\infty\,(q^9; q^9)_\infty}.
+\]
+Then $\varphi(-q) = (q; q)_\infty^2/(q^2; q^2)_\infty$ (\leandecl{rPhi\_neg}{914}),
+$\varphi(q) \ne 0$ for all $\|q\| < 1$ (\leandecl{rPhi\_ne\_zero}{917}), and
+$a(\zeta q) = \zeta\,a(q)$ whenever $\zeta^3 = 1$ (\leandecl{rCubic\_zeta}{921}). Specializing
+Proposition~\ref{prop:jtp} at $(q, -1)$ together with Lemma~\ref{lem:poch}(2) yields
+$\varphi(-q) = \sum_{n \in \Z} (-1)^n q^{n^2}$ (\leandecl{hasSum\_rPhi\_neg}{928}), and
+specializing at $(x, x)$ for $\|x\| < 1$ (using $(-1; x^2)_\infty = 2(-x^2; x^2)_\infty$ and
+$(-x^2; x^2)_\infty (x^2; x^2)_\infty = (x^4; x^4)_\infty$) yields
+$2\,\psi(x^2) = \sum_{n \in \Z} x^{n^2 + n}$ (\leandecl{hasSum\_two\_rPsi}{1145}).
+
+\begin{proposition}[Gauss's identity, mod-$3$ dissections, and cube-root norms]\label{prop:theta}
+Let $q, x \in \C$ satisfy $\|q\| < 1$ and $\|x\| < 1$.
+\begin{enumerate}
+  \item \emph{(Gauss's identity, \leandecl{rPhi\_gauss}{941})}
+    $\varphi(q)\,\varphi(-q) = \varphi(-q^2)^2$.
+  \item \emph{(Mod-$3$ dissection of $\varphi$, \leandecl{rPhi\_neg\_trisect}{957} and
+    \leandecl{rPhi\_pos\_trisect}{1067})}
+    $\varphi(-q) = \varphi(-q^9) - 2\,a(q)$, and for any $\zeta \in \C$ with $\zeta^3 = 1$ and
+    $\|\zeta\| = 1$, $\varphi(\zeta q) = \varphi(q^9) + 2\zeta\bigl(-a(-q)\bigr)$.
+  \item \emph{(Cube-root norm of $\varphi(-q)$, \leandecl{rPhi\_neg\_cube\_norm}{1079})}
+    $\varphi(-q^9)\bigl(\varphi(-q^9)^3 - 8\,a(q)^3\bigr) = \varphi(-q^3)^4$.
+  \item \emph{(Mod-$3$ dissection of $\psi$, \leandecl{rPsi\_trisect}{1204})} With $q = x^2$ and
+    $p = q^3 = x^6$,
+    \[
+      \psi(q) = \frac{(p^2; p^2)_\infty}{(p; p)_\infty}\bigl(\varphi(-p^3) + a(q)\bigr).
+    \]
+  \item \emph{(Cube-root identity for $\psi$, \leandecl{rPsi\_cube\_identity}{1324})} With
+    $q = x^2$ and $p = q^3 = x^6$,
+    \[
+      a(q)\bigl(\varphi(-p^3)^3 + a(q)^3\bigr) = q\,(p^2; p^2)_\infty^4.
+    \]
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(1) By Lemma~\ref{lem:poch}(2),
+\[
+  \varphi(q)\,\varphi(-q)
+  = \frac{(-q; -q)_\infty^2 (q; q)_\infty^2}{(q^2; q^2)_\infty^2}
+  = \frac{\bigl((q^2; q^2)_\infty^3 / (q^4; q^4)_\infty\bigr)^2}{(q^2; q^2)_\infty^2}
+  = \left(\frac{(q^2; q^2)_\infty^2}{(q^4; q^4)_\infty}\right)^2 = \varphi(-q^2)^2.
+\]
+
+(2) Split $\varphi(-q) = \sum_{n \in \Z} (-1)^n q^{n^2}$ by residue classes $n = 3m$, $3m + 1$,
+$3m - 1$ (\leandecl{tsum\_int\_mod3}{835}). The $3m$ sum equals
+$\sum_{m \in \Z} (-1)^m (q^9)^{m^2} = \varphi(-q^9)$, and $m \mapsto -m$ identifies the $3m - 1$
+sum with the $3m + 1$ sum. Since $(-1)^{3m+1} q^{(3m+1)^2} = -q(-q^6)^m (q^9)^{m^2}$,
+Proposition~\ref{prop:jtp} at $(q^9, -q^6)$ evaluates the $3m + 1$ sum (for $q \ne 0$; $q = 0$ is
+immediate) to $-q\,(q^{18}; q^{18})_\infty (q^{15}; q^{18})_\infty (q^3; q^{18})_\infty$. By
+Lemma~\ref{lem:poch}(1)--(2), we have $(q^3; q^{18})_\infty (q^9; q^{18})_\infty (q^{15}; q^{18})_\infty
+= (q^3; q^6)_\infty = (q^3; q^3)_\infty/(q^6; q^6)_\infty$ and $(q^9; q^{18})_\infty =
+(q^9; q^9)_\infty/(q^{18}; q^{18})_\infty$, turning this product into $-a(q)$ and proving
+$\varphi(-q) = \varphi(-q^9) - 2\,a(q)$ (cf.~\cite[p.~49]{Berndt1991}). Substituting $-\zeta q$ for
+$q$ and using $a(-\zeta q) = \zeta\,a(-q)$ and $(-\zeta q)^9 = -q^9$ gives the second identity.
+
+(3) Applying~(2) at $q$, $\zeta_3 q$, and $\zeta_3^2 q$ and multiplying gives
+\[
+  \varphi(-q)\,\varphi(-\zeta_3 q)\,\varphi(-\zeta_3^2 q)
+  = \prod_{j=0}^{2} \bigl(\varphi(-q^9) - 2\zeta_3^j a(q)\bigr)
+  = \varphi(-q^9)^3 - 8\,a(q)^3.
+\]
+Independently, applying Lemma~\ref{lem:poch}(3) at $q$ and $q^2$ (as
+$\{1, \zeta_3^2, \zeta_3^4\} = \{1, \zeta_3, \zeta_3^2\}$) gives
+\[
+  \varphi(-q)\,\varphi(-\zeta_3 q)\,\varphi(-\zeta_3^2 q)
+  = \frac{\bigl((q^3; q^3)_\infty^4 / (q^9; q^9)_\infty\bigr)^2}
+    {(q^6; q^6)_\infty^4 / (q^{18}; q^{18})_\infty}
+  = \frac{\varphi(-q^3)^4}{\varphi(-q^9)},
+\]
+and multiplying by $\varphi(-q^9)$ establishes~(3).
+
+(4) Split $2\,\psi(q) = \sum_{n \in \Z} x^{n^2 + n}$ modulo~$3$. For $n = 3m + 1$,
+$(3m+1)^2 + (3m+1) = 2 + 9(m^2 + m)$, contributing
+$x^2\sum_{m \in \Z}(x^9)^{m^2+m} = 2q\,\psi(p^3)$, and
+\[
+  q\,\psi(p^3)
+  = q\,\frac{(p^6; p^6)_\infty^2}{(p^3; p^3)_\infty}
+  = \frac{(p^2; p^2)_\infty}{(p; p)_\infty}\cdot
+    q\,\frac{(p; p)_\infty\,(p^6; p^6)_\infty^2}{(p^2; p^2)_\infty\,(p^3; p^3)_\infty}
+  = \frac{(p^2; p^2)_\infty}{(p; p)_\infty}\,a(q).
+\]
+The map $m \mapsto -m$ identifies the $3m - 1$ sum with the $3m$ sum
+$\sum_{m \in \Z} (x^3)^m (x^9)^{m^2}$, which by Proposition~\ref{prop:jtp} at $(x^9, x^3)$ equals
+$(p^3; p^3)_\infty (-p^2; p^3)_\infty (-p; p^3)_\infty$ (trivially also for $x = 0$). By
+Lemma~\ref{lem:poch}(1)--(2), the product $(-p; p^3)_\infty (-p^2; p^3)_\infty (-p^3; p^3)_\infty$ equals
+$(-p; p)_\infty = (p^2; p^2)_\infty/(p; p)_\infty$ and $(-p^3; p^3)_\infty =
+(p^6; p^6)_\infty/(p^3; p^3)_\infty$, so the $3m$ sum equals
+$\bigl((p^2; p^2)_\infty/(p; p)_\infty\bigr)\varphi(-p^3)$. Dividing by $2$ yields~(4).
+
+(5) Applying~(4) at $x$, $\zeta_3^2 x$, and $\zeta_3 x$ (whose squares are $q$, $\zeta_3 q$, and
+$\zeta_3^2 q$, all with cube $p$) and multiplying gives
+\[
+  \psi(q)\,\psi(\zeta_3 q)\,\psi(\zeta_3^2 q)
+  = \frac{(p^2; p^2)_\infty^3}{(p; p)_\infty^3}\bigl(\varphi(-p^3)^3 + a(q)^3\bigr).
+\]
+On the other hand, Lemma~\ref{lem:poch}(3) at $q$ and $q^2$ yields
+\[
+  \psi(q)\,\psi(\zeta_3 q)\,\psi(\zeta_3^2 q)
+  = \frac{\bigl((p^2; p^2)_\infty^4 / (p^6; p^6)_\infty\bigr)^2}
+    {(p; p)_\infty^4 / (p^3; p^3)_\infty}
+  = \frac{(p^2; p^2)_\infty^8\,(p^3; p^3)_\infty}{(p; p)_\infty^4\,(p^6; p^6)_\infty^2}.
+\]
+Dividing by $(p^2; p^2)_\infty^3/(p; p)_\infty^3 \ne 0$ gives
+$\varphi(-p^3)^3 + a(q)^3 = (p^2; p^2)_\infty^5 (p^3; p^3)_\infty /
+\bigl((p; p)_\infty (p^6; p^6)_\infty^2\bigr)$, and multiplying by $a(q)$ cancels all factors save
+$q\,(p^2; p^2)_\infty^4$.
+\end{proof}
+
+\section{Proofs of Theorems~\ref{thm:duality} and~\ref{thm:main}}\label{sec:proofs}
+
+Let $\tau \in \uhp$ and write $e(z) := e^{2\pi i z}$ (\leandecl{qExp}{1428}), so
+$\|e(z)\| = e^{-2\pi\,\mathrm{Im}(z)} < 1$ whenever $\mathrm{Im}(z) > 0$
+(\leandecl{norm\_qExp\_lt\_one}{1430}) and $\eta(z) = e(z/24)\,(e(z); e(z))_\infty$
+(\leandecl{eta\_eq\_exp\_euler}{1436}). Define $W(\tau) := -\beta(\tau) - 1$
+(\leandecl{etaW}{1453}, \leandecl{beta\_eq\_neg\_one\_sub\_etaW}{1457}), namely
+\[
+  W(\tau) = \left(\frac{\eta(2\tau/3)\,\eta(\tau)^4\,\eta(6\tau)}
+    {\eta(\tau/3)^2\,\eta(2\tau)^2\,\eta(3\tau)^2}\right)^2 \ne 0
+  \qquad (\text{\leandecl{etaW\_ne\_zero}{1459}}).
+\]
+
+\subsection{Cubic parameterization of \texorpdfstring{$W(\tau)$}{W(tau)} and the \texorpdfstring{$\beta$}{beta} identity}
+
+\begin{lemma}[Cubic parameterization of $W(\tau)$;
+  \leandecl{etaW\_in\_terms\_of\_rPhi}{1474}]\label{lem:W}
+For $\tau \in \uhp$, set $q := e(\tau/3)$, $R := \varphi(-q^9) \ne 0$, and $A := a(q)$. Then
+$R - 2A = \varphi(-q) \ne 0$ and
+\begin{equation}\label{eq:W-param}
+  W(\tau)
+  = \left(\frac{\varphi(-q^3)^2}{\varphi(-q)\,R}\right)^2
+  = \frac{R^2 + 2 R A + 4 A^2}{R(R - 2A)}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+In the unsquared quotient defining $W(\tau)$, the $e(\cdot/24)$ phases in numerator and denominator
+both equal $e\bigl((\tfrac{2}{3} + 4 + 6)\tau/24\bigr) = e(4\tau/9)$, since
+$2\cdot\tfrac{1}{3} + 2\cdot 2 + 2\cdot 3 = \tfrac{32}{3} = \tfrac{2}{3} + 4 + 6$
+(\leandecl{exp\_add\_sum}{1448}), and thus cancel identically. The remaining Euler-product ratio is
+\[
+  \frac{(q^2; q^2)_\infty\,(q^3; q^3)_\infty^4\,(q^{18}; q^{18})_\infty}
+    {(q; q)_\infty^2\,(q^6; q^6)_\infty^2\,(q^9; q^9)_\infty^2}
+  = \frac{\varphi(-q^3)^2}{\varphi(-q)\,\varphi(-q^9)}.
+\]
+Squaring and substituting $\varphi(-q^3)^4 = R(R^3 - 8A^3) = R(R - 2A)(R^2 + 2RA + 4A^2)$ and
+$\varphi(-q) = R - 2A \ne 0$ from Proposition~\ref{prop:theta}(2)--(3) gives \eqref{eq:W-param}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:duality}(3) and $\beta(\tau)^2 \ne 4$]
+Put $x := e(\tau/6)$ ($\|x\| < 1$), $q = x^2 = e(\tau/3)$, $R = \varphi(-q^9) \ne 0$, and
+$A = a(q)$. By Lemma~\ref{lem:W}, $\beta(\tau) + 1 = -W(\tau)$ and
+\begin{equation}\label{eq:beta-denom}
+  \beta(\tau)^2 - 4
+  = \bigl(W(\tau) - 1\bigr)\bigl(W(\tau) + 3\bigr)
+  = \frac{4A(R + A)}{R(R - 2A)}\cdot\frac{4(R^2 - RA + A^2)}{R(R - 2A)}
+  = \frac{16\,A(R^3 + A^3)}{R^2(R - 2A)^2}.
+\end{equation}
+By Proposition~\ref{prop:theta}(5) with $p = q^3 = e(\tau)$ and $p^2 = q^6 = e(2\tau)$,
+$A(R^3 + A^3) = q\,(q^6; q^6)_\infty^4 = \eta(2\tau)^4 \ne 0$, so $\beta(\tau)^2 \ne 4$ for every
+$\tau \in \uhp$ (\leandecl{beta\_sq\_ne\_four}{1543}). Dividing $\beta(\tau) + 1 = -W(\tau)$ by
+\eqref{eq:beta-denom} and applying Proposition~\ref{prop:theta}(3) yields
+\[
+  \frac{\beta(\tau) + 1}{\beta(\tau)^2 - 4}
+  = -\frac{R(R - 2A)(R^2 + 2RA + 4A^2)}{16\,A(R^3 + A^3)}
+  = -\frac{\varphi(-q^3)^4}{16\,q\,(q^6; q^6)_\infty^4}
+  = -\frac{(q^3; q^3)_\infty^8}{16\,q\,(q^6; q^6)_\infty^8}.
+\]
+Since $\bigl(\eta(\tau)/\eta(2\tau)\bigr)^8 = e\bigl(8(\tau - 2\tau)/24\bigr)
+(q^3; q^3)_\infty^8/(q^6; q^6)_\infty^8 = q^{-1}(q^3; q^3)_\infty^8/(q^6; q^6)_\infty^8$, this
+proves Theorem~\ref{thm:duality}(3) (\leandecl{beta\_eta\_identity}{1567}).
+\end{proof}
+
+\subsection{Shift-bilinear duality and completion of Theorems~\ref{thm:duality} and~\ref{thm:main}}
+
+\begin{proof}[Proof of Theorem~\ref{thm:duality}(1) and $\alpha(\tau)^2 \ne 4$]
+Set $\tau_1 := \tau + 1 \in \uhp$, $x := e(\tau_1/6)$, and $q_1 := x^2 = e(\tau_1/3)$, so
+$\|x\| < 1$ and $\|q_1\| < 1$. Rewrite the four arguments of $u(\tau)$ in \eqref{eq:u-alpha} as
+\[
+  \frac{\tau + 2}{6} = \frac{\tau_1}{6} + \frac{1}{6}, \quad
+  \frac{\tau - 3}{6} = \frac{\tau_1}{6} - \frac{2}{3}, \quad
+  \frac{\tau}{6} = \frac{\tau_1}{6} - \frac{1}{6}, \quad
+  \frac{\tau - 1}{6} = \frac{\tau_1}{6} - \frac{1}{3}.
+\]
+Because $e(1/6) = -\zeta_3^2$, $e(-2/3) = \zeta_3$, $e(-1/6) = -\zeta_3$, and $e(-1/3) = \zeta_3^2$,
+while $(\tau + 2)/6 + (\tau - 3)/6 = (2\tau - 1)/6 = \tau/6 + (\tau - 1)/6$, the $e(\cdot/24)$
+prefactors cancel and give
+\[
+  u(\tau)
+  = \frac{(-\zeta_3^2 x; -\zeta_3^2 x)_\infty\,(\zeta_3 x; \zeta_3 x)_\infty}
+    {(-\zeta_3 x; -\zeta_3 x)_\infty\,(\zeta_3^2 x; \zeta_3^2 x)_\infty}.
+\]
+For every $\|w\| < 1$, Lemma~\ref{lem:poch}(2) gives
+\[ \frac{(-w; -w)_\infty}{(w; w)_\infty}
+  = \frac{(-w; -w)_\infty^2}{(w^2; w^2)_\infty}\cdot\frac{(w^4; w^4)_\infty}{(w^2; w^2)_\infty^2}
+  = \frac{\varphi(w)}{\varphi(-w^2)}. \] Specializing to
+$w = \zeta_3^2 x$ ($w^2 = \zeta_3 q_1$) and $w = \zeta_3 x$ ($w^2 = \zeta_3^2 q_1$) yields
+\begin{equation}\label{eq:u-phi}
+  u(\tau)
+  = \frac{\varphi(\zeta_3^2 x)\,\varphi(-\zeta_3^2 q_1)}
+    {\varphi(\zeta_3 x)\,\varphi(-\zeta_3 q_1)}.
+\end{equation}
+
+Set $R_0 := \varphi(x^9)$, $A_0 := -a(-x)$, $r_0 := \varphi(-x^9)$, $a_0 := a(x)$,
+$R_1 := \varphi(-q_1^9)$, and $A_1 := a(q_1)$. By Proposition~\ref{prop:theta}(2), for every
+$\zeta \in \{1, \zeta_3, \zeta_3^2\}$ we have $\varphi(\zeta x) = R_0 + 2\zeta A_0$,
+$\varphi(-\zeta x) = r_0 - 2\zeta a_0$, and $\varphi(-\zeta q_1) = R_1 - 2\zeta A_1$. Gauss's
+identity (Proposition~\ref{prop:theta}(1)) at $\zeta x$ (where $(\zeta x)^2 = \zeta^2 q_1$) gives
+\[
+  (R_0 + 2\zeta A_0)(r_0 - 2\zeta a_0) = (R_1 - 2\zeta^2 A_1)^2
+  \qquad (\zeta \in \{1, \zeta_3, \zeta_3^2\}).
+\]
+Extracting the three Fourier coefficients along $1, \zeta, \zeta^2$ via $1 + \zeta_3 + \zeta_3^2 = 0$
+yields
+\begin{equation}\label{eq:gauss-modes}
+  R_0 r_0 = R_1^2, \qquad A_0 r_0 - R_0 a_0 = 2 A_1^2, \qquad A_0 a_0 = R_1 A_1.
+\end{equation}
+Thus $X := A_0 r_0$ satisfies $X - 2 A_1^2 = R_0 a_0$ and hence
+\begin{equation}\label{eq:X-quad}
+  X^2 = 2 A_1^2 X + (R_0 r_0)(A_0 a_0) = 2 A_1^2 X + R_1^3 A_1.
+\end{equation}
+
+Let $N_j := (R_0 + 2\zeta_3^j A_0)(R_1 - 2\zeta_3^j A_1) \ne 0$ for $j \in \{1, 2\}$, so
+$u(\tau) = N_2/N_1$ by \eqref{eq:u-phi}. In terms of $c_0 := R_0 R_1$,
+$c_1 := 2(A_0 R_1 - R_0 A_1)$, and $c_2 := -4 A_0 A_1$, we have
+$N_1 = c_0 + c_1\zeta_3 + c_2\zeta_3^2$ and $N_2 = c_0 + c_1\zeta_3^2 + c_2\zeta_3$, so
+$N_1 + N_2 = 2c_0 - c_1 - c_2$ and $N_1 N_2 = c_0^2 + c_1^2 + c_2^2 - c_0 c_1 - c_0 c_2 - c_1 c_2$,
+giving
+\begin{align}
+  N_2^2 + N_1 N_2 + N_1^2 &= (N_1 + N_2)^2 - N_1 N_2 = 3(c_0 - c_1)(c_0 - c_2), \label{eq:N-num}\\
+  N_1 N_2 &= (R_0^2 - 2 R_0 A_0 + 4 A_0^2)(R_1^2 + 2 R_1 A_1 + 4 A_1^2) \ne 0. \label{eq:N-den}
+\end{align}
+Multiplying $(c_0 - c_1)(c_0 - c_2)$ by $r_0^2$ and substituting \eqref{eq:gauss-modes}--\eqref{eq:X-quad},
+\begin{align*}
+  r_0^2(c_0 - c_1)(c_0 - c_2)
+  &= \bigl(R_1^3 - 2 R_1 X + 2 R_1^2 A_1\bigr)\bigl(R_1^3 + 4 A_1 X\bigr)\\
+  &= R_1^6 + 2 R_1^5 A_1 - 8 R_1^4 A_1^2
+     + \bigl(-2 R_1^4 + 4 R_1^3 A_1 - 8 R_1^2 A_1^2 + 16 R_1 A_1^3\bigr) X\\
+  &= \bigl(R_1^4 + 4 R_1^3 A_1 + (8 A_1^2 - 2 R_1^2) X\bigr)\,R_1(R_1 - 2 A_1)\\
+  &= r_0^2(R_0^2 - 2 R_0 A_0 + 4 A_0^2)\,R_1(R_1 - 2 A_1),
+\end{align*}
+since $r_0^2(R_0^2 - 2 R_0 A_0 + 4 A_0^2) = R_1^4 - 2 R_1^2 X + 4(2 A_1^2 X + R_1^3 A_1)
+= R_1^4 + 4 R_1^3 A_1 + (8 A_1^2 - 2 R_1^2) X$. Canceling $r_0^2 = \varphi(-x^9)^2 \ne 0$ and
+combining \eqref{eq:N-num}--\eqref{eq:N-den} with Lemma~\ref{lem:W} at $\tau_1 = \tau + 1$ cancels
+$R_0^2 - 2 R_0 A_0 + 4 A_0^2 \ne 0$ and gives
+\[
+  \alpha(\tau) + 1
+  = \frac{N_2^2 + N_1 N_2 + N_1^2}{N_1 N_2}
+  = \frac{3\,R_1(R_1 - 2 A_1)}{R_1^2 + 2 R_1 A_1 + 4 A_1^2}
+  = \frac{3}{W(\tau + 1)}
+  = -\frac{3}{\beta(\tau + 1) + 1},
+\]
+proving $(\alpha(\tau) + 1)(\beta(\tau + 1) + 1) = -3$ (\leandecl{alpha\_beta\_shift\_duality}{1629}).
+
+Finally, with $A_* := \alpha(\tau) + 1$ and $B_* := \beta(\tau + 1) + 1 \ne 0$, substituting
+$A_* B_* = -3$ yields
+\begin{equation}\label{eq:alpha-denom}
+  B_*^2\bigl(\alpha(\tau)^2 - 4\bigr)
+  = (A_* B_*)^2 - 2 B_*(A_* B_*) - 3 B_*^2
+  = 9 + 6 B_* - 3 B_*^2
+  = -3\bigl(\beta(\tau + 1)^2 - 4\bigr).
+\end{equation}
+Because $\tau + 1 \in \uhp$, we already have $\beta(\tau + 1)^2 \ne 4$, and therefore
+$\alpha(\tau)^2 \ne 4$ (\leandecl{alpha\_sq\_ne\_four}{1959}).
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Let $\tau \in \uhp$. By Theorem~\ref{thm:duality}(2), $\alpha(\tau)^2 - 4$, $\beta(\tau)^2 - 4$,
+and $\beta(\tau + 1)^2 - 4$ are all nonzero. With $A_* = \alpha(\tau) + 1$ and
+$B_* = \beta(\tau + 1) + 1 \ne 0$, the relation $A_* B_* = -3$ and \eqref{eq:alpha-denom} give
+$B_*\bigl(A_*(\beta(\tau + 1)^2 - 4)\bigr) = -3(B_*^2 - 2 B_* - 3)
+= B_*\bigl(B_*(\alpha(\tau)^2 - 4)\bigr)$, so canceling $B_*$ yields
+\[
+  \frac{\alpha(\tau) + 1}{\alpha(\tau)^2 - 4}
+  = \frac{\beta(\tau + 1) + 1}{\beta(\tau + 1)^2 - 4}.
+\]
+Since $\eta(\tau + 1) = e(1/24)\,\eta(\tau)$ and $\eta(2\tau + 2) = e(2/24)\,\eta(2\tau)$, we have
+$\bigl(\eta(\tau + 1)/\eta(2\tau + 2)\bigr)^8 = e(-1/3)\bigl(\eta(\tau)/\eta(2\tau)\bigr)^8
+= \zeta_3^{-1}\bigl(\eta(\tau)/\eta(2\tau)\bigr)^8$ (\leandecl{eta\_ratio\_eight\_shift}{1976}).
+Applying Theorem~\ref{thm:duality}(3) at $\tau + 1$ and dividing Theorem~\ref{thm:duality}(3) at
+$\tau$ by $\zeta_3 \ne 0$ (\leandecl{zeta3\_ne\_zero}{87}) give
+\[
+  \frac{\alpha(\tau) + 1}{\alpha(\tau)^2 - 4}
+  = -\frac{1}{16\,\zeta_3}\left(\frac{\eta(\tau)}{\eta(2\tau)}\right)^8
+  = \frac{\beta(\tau) + 1}{\zeta_3\bigl(\beta(\tau)^2 - 4\bigr)},
+\]
+which proves \leandecl{mathoverflow\_256685\_unconditional}{2004} and hence also
+\leandecl{mathoverflow\_256685}{2043}.
+\end{proof}
+
+\section{Special Values, Moonshine Context, and Lean~4 Formalization}\label{sec:remarks}
+
+\begin{remark}[Complex-multiplication specializations]\label{rem:cm}
+Evaluating Theorems~\ref{thm:duality}(1) and~\ref{thm:main} at $\tau = (1 + i\sqrt{y})/2$ produces
+simultaneous closed forms for $u(\tau)$, $\alpha(\tau) + 1$, $\beta(\tau + 1)$, and the
+corresponding Shalev--Piezas integral $\int_0^\infty \eta(ix)\,\eta(iyx)\,dx = y^{-1/2}\ln u(\tau)$,
+illustrated in Table~\ref{tab:cm} for $y \in \{1, 11, 23\}$ (at $y = 1$,
+$(3 + 2\sqrt{3})(3 - 2\sqrt{3}) = -3$, so $\beta\bigl((3 + i)/2\bigr) = 2 - 2\sqrt{3}$).
+\end{remark}
+
+\begin{table}[ht]
+\centering
+\caption{Specializations of $(\alpha(\tau) + 1)(\beta(\tau + 1) + 1) = -3$ at
+  $\tau = (1 + i\sqrt{y})/2$.}\label{tab:cm}
+\small
+\begin{tabular}{@{}ccllcc@{}}
+\toprule
+$y$ & $\tau$ & $u(\tau)$ & Minimal polynomial & $\alpha(\tau) + 1$ & $\beta(\tau + 1)$ \\
+\midrule
+$1$ & $\tfrac{1+i}{2}$ & $1 + \sqrt{3} + \sqrt{3 + 2\sqrt{3}}$ & $u^4 - 4u^3 - 6u^2 - 4u + 1 = 0$ & $3 + 2\sqrt{3}$ & $2 - 2\sqrt{3}$ \\[3pt]
+$11$ & $\tfrac{1+i\sqrt{11}}{2}$ & $T \approx 1.839286755214$ & $T^3 - T^2 - T - 1 = 0$ & $T^2$ & $-1 - 3 T^{-2}$ \\[3pt]
+$23$ & $\tfrac{1+i\sqrt{23}}{2}$ & $\rho \approx 1.324717957245$ & $\rho^3 - \rho - 1 = 0$ & $\rho^4$ & $-1 - 3 \rho^{-4}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{remark}[Ramanujan's cubic continued fraction and Monster class $18\mathrm{C}$]\label{rem:moonshine}
+With $q = e(\tau/3)$ and $p = q^3 = e(\tau)$, the quotient
+$A/R = q\,(p; p)_\infty (p^6; p^6)_\infty^3/\bigl((p^2; p^2)_\infty (p^3; p^3)_\infty^3\bigr) = G(p)$
+is Ramanujan's cubic continued fraction~\cite[p.~345]{Berndt1991}, \cite[Chapter~3]{Cooper2017}, in
+terms of which Lemma~\ref{lem:W} and Theorem~\ref{thm:duality}(3) give the rational
+parameterizations
+\[
+  \beta(\tau) = -1 - \frac{1 + 2G + 4G^2}{1 - 2G}, \qquad
+  \left(\frac{\eta(\tau)}{\eta(2\tau)}\right)^8 = \frac{1 - 8G^3}{G(1 + G^3)}
+  \qquad \bigl(G = G(e^{2\pi i\tau})\bigr),
+\]
+reflecting the cubic AGM identity of Borwein and Borwein~\cite{BorweinBorwein1991}. Replacing
+$\tau$ by $3\tau$ yields $-\beta(3\tau) - 1 = W(3\tau) =
+\bigl(\varphi(-p^3)^2/(\varphi(-p)\,\varphi(-p^9))\bigr)^2 = 1 + 4p + 12p^2 + 24p^3 + 44p^4 +
+72p^5 + \cdots$, the generating series of Somos's sequence OEIS A227587~\cite{SomosOEIS}, related
+by the Fricke involution $\tau \mapsto -1/(18\tau)$ to the McKay--Thompson Hauptmodul
+$T_{18\mathrm{C}}$ of class $18\mathrm{C}$ for the Monster group (OEIS A215412;
+Conway and Norton~\cite{ConwayNorton1979}, Ford, McKay, and
+Norton~\cite[Table~4]{FordMcKayNorton1994}), while Theorem~\ref{thm:duality}(3) exhibits its
+projection onto $T_{2\mathrm{B}}(\tau) = (\eta(\tau)/\eta(2\tau))^{24} + 24$.
+\end{remark}
+
+\subsection{Structure of the Lean~4 formalization}
+The complete proof is formalized in the 2{,}094-line file \texttt{Mathoverflow256685.lean}
+(namespace \texttt{Mathoverflow256685}), importing only the single Mathlib module
+{\let\_\leandus\texttt{Mathlib.NumberTheory.ModularForms.DedekindEta}}. Table~\ref{tab:lean}
+summarizes its module structure and line ranges. Machine-checked \texttt{\#print axioms} guards
+(lines~2052--2092) confirm that all six exported theorems depend strictly on
+\texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}, with zero \texttt{sorry},
+zero \texttt{decide} or {\let\_\leandus\texttt{native\_decide}}, and zero heartbeat overrides.
+
+\begin{table}[ht]
+\centering
+\caption{Architecture of \texttt{Mathoverflow256685.lean} (2{,}094 lines).}\label{tab:lean}
+\small
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.27\textwidth}>{\raggedright\arraybackslash}p{0.53\textwidth}@{}}
+\toprule
+Lines & Component & Principal Lean declarations \\
+\midrule
+40--64 & Problem definitions ($\zeta_3, u, \alpha, \beta$) &
+  {\let\_\leandus\texttt{zeta3}, \texttt{etaQuotU}, \texttt{alpha}, \texttt{beta}} \\[3pt]
+65--832 & $q$-Pochhammer norms and finite $q$-binomial Jacobi triple product &
+  {\let\_\leandus\texttt{cube\_factor}, \texttt{poch}, \texttt{euler}, \texttt{poch\_even\_odd},
+  \texttt{poch\_mod3}, \texttt{euler\_mul\_neg}, \texttt{euler\_cube\_norm}, \texttt{finPoch},
+  \texttt{qBinom}, \texttt{qBinom\_step}, \texttt{jacobi\_finite}, \texttt{norm\_qBinom\_bound},
+  \texttt{jacobi\_triple\_product}} \\[3pt]
+833--1425 & Ramanujan's $\varphi, \psi$, mod-$3$ dissections, and cube-root norms &
+  {\let\_\leandus\texttt{tsum\_int\_mod3}, \texttt{rPhi}, \texttt{rPsi}, \texttt{rCubic},
+  \texttt{rPhi\_gauss}, \texttt{rPhi\_neg\_trisect}, \texttt{rPhi\_pos\_trisect},
+  \texttt{rPhi\_neg\_cube\_norm}, \texttt{rPsi\_trisect}, \texttt{rPsi\_cube\_identity}} \\[3pt]
+1426--1997 & Eta bridge, direct $\beta$ identity, shift duality, nonvanishing &
+  {\let\_\leandus\texttt{eta\_eq\_exp\_euler}, \texttt{etaW}, \texttt{etaW\_in\_terms\_of\_rPhi},
+  \texttt{beta\_sq\_ne\_four}, \texttt{beta\_eta\_identity}, \texttt{alpha\_beta\_shift\_duality},
+  \texttt{alpha\_sq\_ne\_four}, \texttt{eta\_ratio\_eight\_shift}} \\[3pt]
+1998--2094 & Main theorems and axiom audits &
+  {\let\_\leandus\texttt{mathoverflow\_256685\_unconditional}, \texttt{mathoverflow\_256685}} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{12}
+
+\bibitem{Berndt1991}
+B.~C. Berndt, \emph{Ramanujan's Notebooks, Part~III}, Springer, New York, 1991,
+\texttt{doi:10.1007/978-1-4612-0965-2}.
+
+\bibitem{BorweinBorwein1991}
+J.~M. Borwein and P.~B. Borwein, \emph{A cubic counterpart of Jacobi's identity and the AGM},
+Trans.\ Amer.\ Math.\ Soc.\ \textbf{323} (1991), no.~2, 691--701,
+\texttt{doi:10.1090/S0002-9947-1991-1010408-0}.
+
+\bibitem{Coffey2019}
+M.~W. Coffey, \emph{Some integrals of the Dedekind $\eta$ function}, preprint (2019),
+\url{https://arxiv.org/abs/1901.07168}.
+
+\bibitem{ConwayNorton1979}
+J.~H. Conway and S.~P. Norton, \emph{Monstrous Moonshine}, Bull.\ London Math.\ Soc.\ \textbf{11}
+(1979), no.~3, 308--339, \texttt{doi:10.1112/blms/11.3.308}.
+
+\bibitem{Cooper2017}
+S.~Cooper, \emph{Ramanujan's Theta Functions}, Springer, Cham, 2017,
+\texttt{doi:10.1007/978-3-319-56172-1}.
+
+\bibitem{FordMcKayNorton1994}
+D.~Ford, J.~McKay, and S.~P. Norton, \emph{More on replicable functions}, Comm.\ Algebra
+\textbf{22} (1994), no.~13, 5175--5193, \texttt{doi:10.1080/00927879408825127}.
+
+\bibitem{Glasser2009}
+M.~L. Glasser, \emph{Some integrals of the Dedekind $\eta$-function}, J.\ Math.\ Anal.\ Appl.\
+\textbf{354} (2009), no.~2, 490--493, \texttt{doi:10.1016/j.jmaa.2009.01.024},
+\url{https://arxiv.org/abs/0812.1992}.
+
+\bibitem{Jacobi1829}
+C.~G.~J. Jacobi, \emph{Fundamenta Nova Theoriae Functionum Ellipticarum}, Borntraeger,
+K\"onigsberg, 1829.
+
+\bibitem{PiezasMO256685}
+T.~Piezas~III, \emph{An integral for the tribonacci constant and the general case}, MathOverflow
+question 256685, asked December~8, 2016 (edited April~13, 2017),
+\url{https://mathoverflow.net/questions/256685}.
+
+\bibitem{PiezasShalev2016a}
+T.~Piezas~III and N.~Shalev, \emph{Other integrals for the tribonacci constant?}, Mathematics Stack
+Exchange question 2031372 (November 2016), \url{https://math.stackexchange.com/questions/2031372}.
+
+\bibitem{ShalevPiezas2016b}
+N.~Shalev and T.~Piezas~III, \emph{On the integral $\int_0^\infty \eta^2(ix)\,dx =
+\ln(1 + \sqrt{3} + \sqrt{3 + 2\sqrt{3}})$ and its cousins}, Mathematics Stack Exchange question
+2031744 (November 2016), \url{https://math.stackexchange.com/questions/2031744}.
+
+\bibitem{SomosOEIS}
+M.~Somos, \emph{Sequences A215412 and A227587}, in \emph{The On-Line Encyclopedia of Integer
+Sequences} (2012--2013), \url{https://oeis.org/A215412} and \url{https://oeis.org/A227587}.
+
+\end{thebibliography}
+
+\end{document}
